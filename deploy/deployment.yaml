@@ -1,0 +1,70 @@
+# GrepHunt starts scanners through the host's Docker (docker.sock).
+# Docker on the host must see the same paths as the app, so code and data live
+# in a hostPath folder that has the same path on the host and in the pod.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grephunt
+  labels:
+    app: grephunt
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate            # one SQLite database on the node: never two pods at once
+  selector:
+    matchLabels:
+      app: grephunt
+  template:
+    metadata:
+      labels:
+        app: grephunt
+    spec:
+      enableServiceLinks: false   # otherwise the Service "grephunt" injects GREPHUNT_PORT=tcp://...
+      initContainers:
+        - name: copy-app
+          image: grephunt
+          command:
+            - sh
+            - -c
+            - rm -rf /host/app.new && cp -a /app /host/app.new && rm -rf /host/app && mv /host/app.new /host/app && mkdir -p /host/data
+          volumeMounts:
+            - name: grephunt-host
+              mountPath: /host
+      containers:
+        - name: grephunt
+          image: grephunt
+          workingDir: /var/lib/grephunt/app
+          command: ["python", "-m", "uvicorn", "grephunt.web_console.app:app", "--host", "0.0.0.0", "--port", "4000"]
+          env:
+            - name: PYTHONPATH
+              value: /var/lib/grephunt/app
+            - name: GREPHUNT_DATA
+              value: /var/lib/grephunt/data
+            - name: GREPHUNT_PORT
+              value: "4000"
+          ports:
+            - containerPort: 4000
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 4000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+          volumeMounts:
+            - name: grephunt-host
+              mountPath: /var/lib/grephunt
+            - name: docker-sock
+              mountPath: /var/run/docker.sock
+      volumes:
+        - name: grephunt-host
+          hostPath:
+            path: /var/lib/grephunt
+            type: DirectoryOrCreate
+        - name: docker-sock
+          hostPath:
+            path: /var/run/docker.sock
+            type: Socket
