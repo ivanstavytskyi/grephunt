@@ -1,12 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Cloud, ExternalLink, LoaderCircle } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { cancelSnykLogin, disconnectSnyk, fetchSnykStatus, startSnykLogin, type SnykStatus } from "@/lib/api";
+import {
+  cancelSnykLogin,
+  connectSnykToken,
+  disconnectSnyk,
+  fetchSnykStatus,
+  startSnykLogin,
+  type SnykStatus,
+} from "@/lib/api";
 
 const POPUP_NAME = "grephunt-snyk-login";
 const POPUP_FEATURES = "popup,width=560,height=720";
+const TOKEN_PAGE = "https://app.snyk.io/account";
 
 /** Only Snyk's own authorization page may be opened. */
 export function isSnykAuthUrl(value: string | null | undefined): value is string {
@@ -37,6 +45,8 @@ function waitingPage(popup: Window) {
 export function SnykConnect({ onChange }: { onChange?: (status: SnykStatus) => void }) {
   const queryClient = useQueryClient();
   const popup = useRef<Window | null>(null);
+  const [token, setToken] = useState("");
+  const [showToken, setShowToken] = useState(false);
   const status = useQuery({
     queryKey: ["snyk"],
     queryFn: fetchSnykStatus,
@@ -47,6 +57,9 @@ export function SnykConnect({ onChange }: { onChange?: (status: SnykStatus) => v
   });
   const data = status.data;
   const busy = data?.login === "preparing" || data?.login === "waiting";
+  // The browser OAuth popup only works when the console runs on the same machine. On a server
+  // (production) the CLI's 127.0.0.1 callback is unreachable, so connect with a Snyk API token.
+  const remote = data ? data.local === false : false;
 
   useEffect(() => {
     if (data) onChange?.(data);
@@ -91,9 +104,24 @@ export function SnykConnect({ onChange }: { onChange?: (status: SnykStatus) => v
       toast.success("Snyk disconnected");
     },
   });
+  const connectToken = useMutation({
+    mutationFn: () => connectSnykToken(token.trim()),
+    onSuccess: (next) => {
+      refresh(next);
+      setToken("");
+      setShowToken(false);
+      toast.success("Snyk connected");
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
 
   const onConnect = () => {
-    // Opened in the click itself, so the browser does not block it. It moves to Snyk's page when the CLI prints it.
+    if (remote) {
+      // On a server the OAuth popup cannot complete, so reveal the token field instead.
+      setShowToken(true);
+      return;
+    }
+    // Local: opened in the click itself, so the browser does not block it. It moves to Snyk's page when the CLI prints it.
     const opened = window.open("", POPUP_NAME, POPUP_FEATURES);
     if (opened) waitingPage(opened);
     popup.current = opened;
@@ -106,6 +134,16 @@ export function SnykConnect({ onChange }: { onChange?: (status: SnykStatus) => v
     cancel.mutate();
   };
 
+  const onSaveToken = () => {
+    if (token.trim() && !connectToken.isPending) connectToken.mutate();
+  };
+
+  const onHideToken = () => {
+    setShowToken(false);
+    setToken("");
+    connectToken.reset();
+  };
+
   return (
     <div className="rounded-lg border border-ink-line bg-ink-panel px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -116,7 +154,9 @@ export function SnykConnect({ onChange }: { onChange?: (status: SnykStatus) => v
             <p className="text-xs leading-5 text-ink-muted">
               {data?.connected
                 ? "Connected. Snyk scanners upload project data to Snyk: Code sends the source, Open Source sends the dependency list."
-                : "Snyk Code and Snyk Open Source run in Snyk's cloud and need a Snyk account."}
+                : remote
+                  ? "Snyk Code and Snyk Open Source run in Snyk's cloud and need a Snyk account. On a server, connect with a Snyk API token."
+                  : "Snyk Code and Snyk Open Source run in Snyk's cloud and need a Snyk account."}
             </p>
           </div>
         </div>
@@ -129,12 +169,67 @@ export function SnykConnect({ onChange }: { onChange?: (status: SnykStatus) => v
             <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
             Cancel
           </Button>
+        ) : remote && showToken ? (
+          <Button type="button" variant="outline" size="sm" disabled={connectToken.isPending} onClick={onHideToken}>
+            Cancel
+          </Button>
         ) : (
           <Button type="button" size="sm" disabled={connect.isPending || status.isLoading} onClick={onConnect}>
             Connect Snyk
           </Button>
         )}
       </div>
+
+      {!data?.connected && remote && showToken && (
+        // Not a <form>: this card sits inside the New scan form, and a nested form would submit
+        // (and reload) the page instead of saving the token.
+        <div className="mt-3 space-y-2">
+          <label className="block">
+            <span className="mb-1.5 block text-xs text-ink-muted">Snyk API token</span>
+            <input
+              type="password"
+              value={token}
+              autoComplete="off"
+              aria-label="Snyk API token"
+              placeholder="Paste your Snyk API token"
+              disabled={connectToken.isPending}
+              onChange={(event) => setToken(event.target.value)}
+              onKeyDown={(event) => {
+                // Enter would otherwise submit the surrounding New scan form.
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  onSaveToken();
+                }
+              }}
+              className="h-9 w-full rounded-md border border-ink-line bg-ink-bg px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-signal/60 disabled:opacity-60"
+            />
+          </label>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="button" size="sm" disabled={connectToken.isPending || !token.trim()} onClick={onSaveToken}>
+              Save
+            </Button>
+            <a
+              className="inline-flex items-center gap-1 text-xs text-signal underline-offset-2 hover:underline"
+              href={TOKEN_PAGE}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Get a token from Snyk
+              <ExternalLink className="size-3" aria-hidden="true" />
+            </a>
+          </div>
+          {connectToken.isPending && (
+            <p className="flex items-center gap-2 text-xs text-ink-muted">
+              <LoaderCircle className="size-3.5 animate-spin text-signal/70" aria-hidden="true" />
+              Checking the token…
+            </p>
+          )}
+          {connectToken.isError && (
+            <p className="text-xs text-rose-300">{(connectToken.error as Error).message}</p>
+          )}
+        </div>
+      )}
+
       {data?.login === "preparing" && (
         <p className="mt-2 text-xs text-ink-muted">Getting the Snyk CLI {data.cli_version} (first time only, about 190 MB)…</p>
       )}
