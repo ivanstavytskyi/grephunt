@@ -225,7 +225,7 @@ export function SnykConnect({ onChange }: { onChange?: (status: SnykStatus) => v
             </p>
           )}
           {connectToken.isError && (
-            <p className="text-xs text-rose-300">{(connectToken.error as Error).message}</p>
+            <p className="text-xs text-rose-600">{(connectToken.error as Error).message}</p>
           )}
         </div>
       )}
@@ -249,7 +249,7 @@ export function SnykConnect({ onChange }: { onChange?: (status: SnykStatus) => v
           )}
         </p>
       )}
-      {data?.login === "failed" && data.error && <p className="mt-2 text-xs text-rose-300">{data.error}</p>}
+      {data?.login === "failed" && data.error && <p className="mt-2 text-xs text-rose-600">{data.error}</p>}
     </div>
   );
 }

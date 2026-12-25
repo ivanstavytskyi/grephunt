@@ -16,19 +16,19 @@ const PHASE_LABEL: Record<string, string> = {
 };
 const SEVERITIES: Severity[] = ["critical", "high", "medium", "low", "info"];
 const SEV_TONE: Record<Severity, string> = {
-  critical: "bg-rose-500/15 text-rose-300 ring-rose-500/30",
-  high: "bg-orange-500/15 text-orange-300 ring-orange-500/30",
-  medium: "bg-amber-400/15 text-amber-200 ring-amber-400/30",
-  low: "bg-zinc-500/15 text-zinc-300 ring-zinc-500/30",
-  info: "bg-sky-500/15 text-sky-300 ring-sky-500/30",
+  critical: "bg-rose-500/10 text-rose-700",
+  high: "bg-orange-500/10 text-orange-700",
+  medium: "bg-amber-400/15 text-amber-700",
+  low: "bg-slate-400/15 text-slate-600",
+  info: "bg-sky-500/10 text-sky-700",
 };
 const STATUS_TONE: Record<string, string> = {
-  running: "bg-signal/15 text-signal ring-signal/40",
-  queued: "bg-zinc-500/15 text-zinc-300 ring-zinc-500/30",
-  success: "bg-emerald-500/15 text-emerald-300 ring-emerald-500/30",
-  failed: "bg-rose-500/15 text-rose-300 ring-rose-500/30",
-  timeout: "bg-rose-500/15 text-rose-300 ring-rose-500/30",
-  skipped: "bg-zinc-500/10 text-ink-muted ring-ink-line",
+  running: "bg-signal/15 text-signal",
+  queued: "bg-zinc-500/15 text-zinc-600",
+  success: "bg-emerald-500/15 text-emerald-600",
+  failed: "bg-rose-500/15 text-rose-600",
+  timeout: "bg-rose-500/15 text-rose-600",
+  skipped: "bg-zinc-500/10 text-ink-muted",
 };
 const STATUS_LABEL: Record<string, string> = {
   running: "running",
@@ -40,13 +40,13 @@ const STATUS_LABEL: Record<string, string> = {
 };
 const ORDER: Record<string, number> = { running: 0, queued: 1, failed: 2, timeout: 2, success: 3, skipped: 4 };
 const CONTAINER_TONE: Record<string, string> = {
-  starting: "text-amber-200",
-  created: "text-amber-200",
+  starting: "text-amber-700",
+  created: "text-amber-700",
   running: "text-signal",
   exited: "text-ink-muted",
-  killed: "text-rose-300",
-  failed: "text-rose-300",
-  dead: "text-rose-300",
+  killed: "text-rose-600",
+  failed: "text-rose-600",
+  dead: "text-rose-600",
 };
 
 function bytes(value: number | undefined): string {
@@ -76,7 +76,7 @@ function SeverityChips({ counts }: { counts: Partial<Record<Severity, number>> |
         <span
           key={severity}
           title={severity}
-          className={cn("rounded px-1.5 py-px font-mono text-[10px] uppercase ring-1 ring-inset", SEV_TONE[severity])}
+          className={cn("rounded-md px-1.5 py-px font-mono text-[10px] uppercase", SEV_TONE[severity])}
         >
           {severity.slice(0, 4)} {counts?.[severity]}
         </span>
@@ -119,7 +119,7 @@ function PhaseStepper({ task }: { task: TaskSummary }) {
             <span
               className={cn(
                 "truncate text-[9px] uppercase tracking-wide",
-                isCurrent ? (failed ? "text-rose-300" : "text-signal") : "text-ink-muted/70",
+                isCurrent ? (failed ? "text-rose-600" : "text-signal") : "text-ink-muted/70",
               )}
             >
               {PHASE_LABEL[phase]}
@@ -179,7 +179,7 @@ function TaskCard({
           <span className="truncate font-mono text-sm">{task.tool}</span>
           {task.tool_version && <span className="font-mono text-[10px] text-ink-muted">v{task.tool_version}</span>}
           {(details.cloud || limits.cloud) && (
-            <span title="Runs in the vendor's cloud: project data leaves this machine" className="inline-flex text-sky-300">
+            <span title="Runs in the vendor's cloud: project data leaves this machine" className="inline-flex text-sky-600">
               <Cloud className="size-3.5" aria-hidden="true" />
               <span className="sr-only">cloud scanner</span>
             </span>
@@ -187,7 +187,7 @@ function TaskCard({
         </div>
         <span
           className={cn(
-            "shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] uppercase ring-1 ring-inset",
+            "shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[10px] uppercase",
             STATUS_TONE[task.status] ?? STATUS_TONE.queued,
           )}
         >
@@ -241,7 +241,7 @@ function TaskCard({
           <Row label="image">
             <span className="text-ink-muted">{details.image ?? task.image}</span>
             {details.pulled != null && (
-              <span className={details.pulled ? "text-amber-200" : "text-ink-muted"}>
+              <span className={details.pulled ? "text-amber-700" : "text-ink-muted"}>
                 {" "}
                 · {details.pulled ? `pulled ${formatDuration(details.pull_sec ?? 0)}` : "cached"}
               </span>
@@ -258,7 +258,7 @@ function TaskCard({
       </dl>
 
       {task.error && task.status !== "skipped" && (
-        <p className="mt-1.5 line-clamp-3 text-[11px] text-rose-300" title={task.error}>
+        <p className="mt-1.5 line-clamp-3 text-[11px] text-rose-600" title={task.error}>
           {details.failed_phase && <span className="font-mono">[{PHASE_LABEL[details.failed_phase] ?? details.failed_phase}] </span>}
           {task.error}
         </p>
@@ -388,7 +388,7 @@ export function ScanTasks({
               .map(([status, count]) => (
                 <span
                   key={status}
-                  className={cn("rounded px-1.5 py-0.5 font-mono text-[10px] uppercase ring-1 ring-inset", STATUS_TONE[status] ?? STATUS_TONE.queued)}
+                  className={cn("rounded-md px-1.5 py-0.5 font-mono text-[10px] uppercase", STATUS_TONE[status] ?? STATUS_TONE.queued)}
                 >
                   {STATUS_LABEL[status] ?? status} {count}
                 </span>

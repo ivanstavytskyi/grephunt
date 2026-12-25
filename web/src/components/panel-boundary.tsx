@@ -14,7 +14,7 @@ export class PanelBoundary extends Component<Props, State> {
   render() {
     if (this.state.message) {
       return (
-        <div className="m-6 rounded-lg border border-rose-500/40 bg-ink-panel px-4 py-3 text-sm text-rose-200">
+        <div className="m-6 rounded-lg border border-rose-500/40 bg-ink-panel px-4 py-3 text-sm text-rose-700">
           <p>
             {this.props.title} stopped: {this.state.message}
           </p>

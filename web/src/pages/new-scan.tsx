@@ -474,7 +474,7 @@ export function NewScanPage() {
             </div>
 
             {skipDirs.length === 0 && (
-              <p className="mt-3 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs leading-5 text-amber-100">
+              <p className="mt-3 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs leading-5 text-amber-800">
                 Nothing is excluded — scanners will also read node_modules, .git and build output. This is slower,
                 noisier, and can exhaust memory on large projects.
               </p>

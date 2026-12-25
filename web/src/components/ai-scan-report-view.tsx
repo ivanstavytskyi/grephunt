@@ -24,13 +24,13 @@ function countBy<T>(items: T[], key: (item: T) => string): Record<string, number
 function severityTone(severity: string): string {
   switch (severity) {
     case "critical":
-      return "border-red-500/40 bg-red-500/10 text-red-200";
+      return "border-red-500/40 bg-red-500/10 text-red-700";
     case "high":
-      return "border-orange-500/40 bg-orange-500/10 text-orange-100";
+      return "border-orange-500/40 bg-orange-500/10 text-orange-800";
     case "medium":
-      return "border-amber-500/40 bg-amber-500/10 text-amber-100";
+      return "border-amber-500/40 bg-amber-500/10 text-amber-800";
     case "low":
-      return "border-sky-500/40 bg-sky-500/10 text-sky-100";
+      return "border-sky-500/40 bg-sky-500/10 text-sky-800";
     default:
       return "border-ink-line bg-ink-raised text-ink-muted";
   }
@@ -310,7 +310,7 @@ export function AiScanReportView({
               )}
             </button>
           </div>
-          {chatError && <p className="px-5 pb-3 text-xs text-red-300/90">{chatError}</p>}
+          {chatError && <p className="px-5 pb-3 text-xs text-red-600/90">{chatError}</p>}
         </section>
       </div>
     </div>
