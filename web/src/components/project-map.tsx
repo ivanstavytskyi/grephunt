@@ -69,18 +69,18 @@ const SEVERITY_RING: Record<Severity, string> = {
   info: "ring-sky-400/50",
 };
 const SEVERITY_TEXT: Record<Severity, string> = {
-  critical: "bg-rose-500/20 text-rose-200",
-  high: "bg-orange-500/20 text-orange-200",
-  medium: "bg-amber-400/20 text-amber-100",
-  low: "bg-zinc-500/20 text-zinc-200",
-  info: "bg-sky-500/20 text-sky-200",
+  critical: "bg-rose-500/20 text-rose-700",
+  high: "bg-orange-500/20 text-orange-700",
+  medium: "bg-amber-400/20 text-amber-800",
+  low: "bg-zinc-500/20 text-zinc-600",
+  info: "bg-sky-500/20 text-sky-700",
 };
 const KIND_STRIPE: Record<string, string> = {
   route: "bg-violet-400",
   frontend: "bg-emerald-400",
   backend: "bg-zinc-300",
   datastore: "bg-rose-400",
-  orm: "bg-amber-300",
+  orm: "bg-amber-500",
   external: "bg-sky-400",
   service: "bg-zinc-500",
   dir: "bg-zinc-500",
@@ -97,7 +97,7 @@ const EDGE_STYLE: Record<string, { stroke: string; width: number }> = {
   db: { stroke: "#fb7185", width: 1.4 },
   import: { stroke: "#71717a", width: 1 },
   service: { stroke: "#38bdf8", width: 1.2 },
-  link: { stroke: "#d6f25c", width: 1.6 },
+  link: { stroke: "#737373", width: 1.6 },
   finding: { stroke: "#fb923c", width: 1.2 },
 };
 // Left to right: infrastructure services (nginx, containers), frontend, routes, backend, ORM, data.
@@ -609,8 +609,8 @@ function MapCard({ data, selected }: NodeProps<Node<CardData>>) {
         </div>
         {data.subtitle && <p className="truncate text-[10.5px] leading-4 text-ink-muted" title={data.subtitle}>{data.subtitle}</p>}
         <div className="absolute right-1.5 top-1 flex gap-1">
-          {data.entry && <span className="rounded bg-emerald-500/20 px-1 text-[9px] uppercase tracking-wide text-emerald-200">entry</span>}
-          {data.dynamicSql > 0 && <span className="rounded bg-rose-500/25 px-1 text-[9px] uppercase tracking-wide text-rose-200" title="Queries built from variables">sql</span>}
+          {data.entry && <span className="rounded bg-emerald-500/20 px-1 text-[9px] uppercase tracking-wide text-emerald-700">entry</span>}
+          {data.dynamicSql > 0 && <span className="rounded bg-rose-500/25 px-1 text-[9px] uppercase tracking-wide text-rose-700" title="Queries built from variables">sql</span>}
           {data.severity && data.findings > 0 && (
             <span className={cn("rounded px-1 font-mono text-[9.5px]", SEVERITY_TEXT[data.severity])}>{data.findings}</span>
           )}
@@ -761,8 +761,8 @@ function MapCanvas({ scanId, title, map, findings, overlay, onOverlay, onRebuild
         deletable: true,
         selected: selected?.type === "edge" && selected.id === link.id,
         style: { stroke: EDGE_STYLE.link.stroke, strokeWidth: EDGE_STYLE.link.width, strokeDasharray: "6 4" },
-        labelStyle: { fill: "#e4e4e7", fontSize: 11 },
-        labelBgStyle: { fill: "#18181b" },
+        labelStyle: { fill: "#0a0a0a", fontSize: 11 },
+        labelBgStyle: { fill: "#ffffff" },
         markerEnd: { type: MarkerType.ArrowClosed, color: EDGE_STYLE.link.stroke },
       }));
     return [...generated, ...custom];
@@ -916,7 +916,7 @@ function MapCanvas({ scanId, title, map, findings, overlay, onOverlay, onRebuild
             href={`/api/scans/${scanId}/map/export?format=canvas&view=${view}`}
             download
             title="Obsidian JSON Canvas with your edits; open it in an Obsidian vault"
-            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-ink-line px-2.5 text-xs text-ink-text hover:bg-white/5"
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-ink-line px-2.5 text-xs text-ink-text hover:bg-black/5"
           >
             <Download className="size-3.5" />
             Obsidian
@@ -925,7 +925,7 @@ function MapCanvas({ scanId, title, map, findings, overlay, onOverlay, onRebuild
             href={`/api/scans/${scanId}/map/export?format=mermaid&view=${view}`}
             download
             title="Mermaid flowchart for GitHub, GitLab, or docs"
-            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-ink-line px-2.5 text-xs text-ink-text hover:bg-white/5"
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-ink-line px-2.5 text-xs text-ink-text hover:bg-black/5"
           >
             <Download className="size-3.5" />
             Mermaid
@@ -933,7 +933,7 @@ function MapCanvas({ scanId, title, map, findings, overlay, onOverlay, onRebuild
           <ToolbarButton onClick={addBlock} icon={<Plus className="size-3.5" />} label="Add block" />
           <ToolbarButton onClick={relayout} icon={<LayoutGrid className="size-3.5" />} label="Re-layout" />
           <ToolbarButton onClick={onRebuild} icon={<RefreshCw className={cn("size-3.5", rebuilding && "animate-spin")} />} label="Rebuild map" disabled={rebuilding} />
-          <button type="button" onClick={onClose} aria-label="Close map" className="grid size-8 place-items-center rounded-md border border-ink-line hover:bg-white/5">
+          <button type="button" onClick={onClose} aria-label="Close map" className="grid size-8 place-items-center rounded-md border border-ink-line hover:bg-black/5">
             <X className="size-4" />
           </button>
         </div>
@@ -956,15 +956,16 @@ function MapCanvas({ scanId, title, map, findings, overlay, onOverlay, onRebuild
             onEdgeClick={(_, edge) => setSelected({ type: "edge", id: edge.id })}
             onPaneClick={() => setSelected(null)}
             deleteKeyCode={null}
-            colorMode="dark"
+            colorMode="light"
+            style={{ background: "#f5f5f5" }}
             minZoom={0.05}
             maxZoom={2}
             proOptions={{ hideAttribution: true }}
             fitView
           >
-            <Background gap={24} color="#27272a" />
+            <Background gap={24} size={1.5} color="#d4d4d4" />
             <Controls showInteractive={false} />
-            <MiniMap pannable zoomable nodeColor={(node) => ((node.data as CardData).severity === "critical" ? "#f43f5e" : (node.data as CardData).severity === "high" ? "#fb923c" : "#52525b")} maskColor="rgba(9,9,11,0.7)" />
+            <MiniMap pannable zoomable nodeColor={(node) => ((node.data as CardData).severity === "critical" ? "#f43f5e" : (node.data as CardData).severity === "high" ? "#fb923c" : "#a3a3a3")} bgColor="#ffffff" maskColor="rgba(229,229,229,0.6)" />
           </ReactFlow>
           <div className="pointer-events-none absolute bottom-3 left-14 flex flex-wrap gap-3 rounded-md bg-ink-panel/90 px-3 py-1.5 text-[11px] text-ink-muted">
             {view === "architecture" ? (
@@ -972,9 +973,9 @@ function MapCanvas({ scanId, title, map, findings, overlay, onOverlay, onRebuild
                 <Legend color="bg-emerald-400" label="frontend" />
                 <Legend color="bg-violet-400" label="route" />
                 <Legend color="bg-zinc-300" label="backend" />
-                <Legend color="bg-amber-300" label="ORM" />
+                <Legend color="bg-amber-500" label="ORM" />
                 <Legend color="bg-rose-400" label="database" />
-                <span className="text-rose-300">— query built from variables</span>
+                <span className="text-rose-600">— query built from variables</span>
                 <Legend color="bg-orange-400" label="findings (double-click to open)" />
               </>
             ) : (
@@ -991,7 +992,7 @@ function MapCanvas({ scanId, title, map, findings, overlay, onOverlay, onRebuild
                 <dt>routes</dt><dd className="text-ink-text">{stats.routes ?? 0}</dd>
                 <dt>frontend calls</dt><dd className="text-ink-text">{stats.http_links ?? 0}</dd>
                 <dt>datastores</dt><dd className="text-ink-text">{stats.datastores ?? 0}</dd>
-                <dt>dynamic SQL</dt><dd className="text-rose-200">{stats.dynamic_sql ?? 0}</dd>
+                <dt>dynamic SQL</dt><dd className="text-rose-700">{stats.dynamic_sql ?? 0}</dd>
                 <dt>files</dt><dd className="text-ink-text">{stats.files ?? 0}</dd>
               </dl>
               {(map.stack.frameworks?.length ?? 0) > 0 && <p>Stack: {[...(map.stack.frameworks ?? []), ...(map.stack.datastores ?? [])].join(", ")}</p>}
@@ -1042,7 +1043,7 @@ function MapCanvas({ scanId, title, map, findings, overlay, onOverlay, onRebuild
               <p className="text-ink-text">
                 {labelOf(selectedLink.source)} → {labelOf(selectedLink.target)}
               </p>
-              {selectedLink.label && <p className={selectedLink.dynamic ? "text-rose-200" : "text-ink-text/80"}>{selectedLink.label}</p>}
+              {selectedLink.label && <p className={selectedLink.dynamic ? "text-rose-700" : "text-ink-text/80"}>{selectedLink.label}</p>}
               <Evidence items={selectedLink.evidence} count={selectedLink.count} />
             </div>
           )}
@@ -1061,7 +1062,7 @@ function MapCanvas({ scanId, title, map, findings, overlay, onOverlay, onRebuild
                 }
                 className="h-8 w-full rounded-md border border-ink-line bg-ink-bg px-2 outline-none focus-visible:ring-2 focus-visible:ring-signal/60"
               />
-              <button type="button" onClick={removeSelected} className="h-8 rounded-md border border-rose-500/40 px-3 text-rose-100 hover:bg-rose-500/10">
+              <button type="button" onClick={removeSelected} className="h-8 rounded-md border border-rose-500/40 px-3 text-rose-800 hover:bg-rose-500/10">
                 Delete link
               </button>
             </div>
@@ -1116,7 +1117,7 @@ function NodePanel({ id, shape, block, label, note, onLabel, onNote, onToggleDir
         />
       </label>
       {onToggleDir && (
-        <button type="button" onClick={onToggleDir} className="h-8 w-full rounded-md border border-ink-line text-ink-text hover:bg-white/5">
+        <button type="button" onClick={onToggleDir} className="h-8 w-full rounded-md border border-ink-line text-ink-text hover:bg-black/5">
           {expanded ? "Close group" : "Open group"}
         </button>
       )}
@@ -1126,7 +1127,7 @@ function NodePanel({ id, shape, block, label, note, onLabel, onNote, onToggleDir
         </button>
       )}
       {onDelete && (
-        <button type="button" onClick={onDelete} className="h-8 w-full rounded-md border border-rose-500/40 text-rose-100 hover:bg-rose-500/10">
+        <button type="button" onClick={onDelete} className="h-8 w-full rounded-md border border-rose-500/40 text-rose-800 hover:bg-rose-500/10">
           Delete block
         </button>
       )}
@@ -1136,8 +1137,8 @@ function NodePanel({ id, shape, block, label, note, onLabel, onNote, onToggleDir
           {source.language && <div>{source.language}{source.lines ? ` · ${source.lines} lines` : ""}</div>}
           {typeof meta.handler === "string" && <div>handler {meta.handler}</div>}
           {typeof meta.framework === "string" && <div>{meta.framework}</div>}
-          {shape?.data.findings ? <div className="text-orange-200">{shape.data.findings} findings</div> : null}
-          {shape?.data.dynamicSql ? <div className="text-rose-200">{shape.data.dynamicSql} queries built from variables</div> : null}
+          {shape?.data.findings ? <div className="text-orange-700">{shape.data.findings} findings</div> : null}
+          {shape?.data.dynamicSql ? <div className="text-rose-700">{shape.data.dynamicSql} queries built from variables</div> : null}
         </dl>
       )}
       {params.length > 0 && (
@@ -1145,7 +1146,7 @@ function NodePanel({ id, shape, block, label, note, onLabel, onNote, onToggleDir
           <p className="text-ink-muted">Request parameters</p>
           <div className="flex flex-wrap gap-1">
             {params.map((param) => (
-              <span key={`${param.source}.${param.name}`} className="rounded bg-sky-500/15 px-1.5 py-0.5 font-mono text-[11px] text-sky-200">
+              <span key={`${param.source}.${param.name}`} className="rounded bg-sky-500/15 px-1.5 py-0.5 font-mono text-[11px] text-sky-700">
                 {param.source}.{param.name}
               </span>
             ))}
@@ -1161,10 +1162,10 @@ function NodePanel({ id, shape, block, label, note, onLabel, onNote, onToggleDir
               key={link.id}
               type="button"
               onClick={() => onSelectEdge(link.id)}
-              className="block w-full truncate rounded px-1 py-0.5 text-left hover:bg-white/5"
+              className="block w-full truncate rounded px-1 py-0.5 text-left hover:bg-black/5"
               title={link.label}
             >
-              <span className={cn("font-mono", link.dynamic ? "text-rose-300" : "text-ink-muted")}>{link.kind}</span>{" "}
+              <span className={cn("font-mono", link.dynamic ? "text-rose-600" : "text-ink-muted")}>{link.kind}</span>{" "}
               <span className="text-ink-text/90">{link.source === id ? `→ ${labelOf(link.target)}` : `← ${labelOf(link.source)}`}</span>
             </button>
           ))}
@@ -1205,7 +1206,7 @@ function FindingGroupPanel({ findings, expanded, onToggle }: { findings: Finding
   return (
     <div className="space-y-2.5">
       <p className="text-[11px] uppercase tracking-wide text-ink-muted">findings in this place</p>
-      <button type="button" onClick={onToggle} className="h-8 w-full rounded-md border border-ink-line text-ink-text hover:bg-white/5">
+      <button type="button" onClick={onToggle} className="h-8 w-full rounded-md border border-ink-line text-ink-text hover:bg-black/5">
         {expanded ? "Collapse findings" : "Show each finding on the map"}
       </button>
       <ul className="space-y-1">
@@ -1229,7 +1230,7 @@ function Evidence({ items, count }: { items: MapEdge["evidence"]; count: number 
     <div className="space-y-1.5">
       <p className="text-ink-muted">Found in the code{count > items.length ? ` (${count} places, first ${items.length})` : ""}</p>
       {items.map((item, index) => (
-        <div key={index} className="rounded-md border border-ink-line bg-black/20 px-2 py-1.5">
+        <div key={index} className="rounded-md border border-ink-line bg-black/[0.03] px-2 py-1.5">
           <p className="font-mono text-[11px] text-ink-muted">{item.path}:{item.line}</p>
           {item.text && <pre className="mt-0.5 whitespace-pre-wrap break-all font-mono text-[11px] text-ink-text/90">{item.text}</pre>}
         </div>
@@ -1253,7 +1254,7 @@ function ToolbarButton({ onClick, icon, label, disabled }: { onClick: () => void
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-ink-line px-2.5 text-xs text-ink-text hover:bg-white/5 disabled:opacity-40"
+      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-ink-line px-2.5 text-xs text-ink-text hover:bg-black/5 disabled:opacity-40"
     >
       {icon}
       {label}
@@ -1325,11 +1326,11 @@ export default function ProjectMapSheet({ scanId, label, findings, onClose }: { 
             <button type="button" onClick={() => void rebuild()} disabled={rebuilding} className="h-9 rounded-md border border-signal/50 px-4 text-ink-text hover:bg-signal/10 disabled:opacity-40">
               {rebuilding ? "Building…" : "Build the map"}
             </button>
-            <button type="button" onClick={onClose} className="h-9 rounded-md border border-ink-line px-4 text-ink-text hover:bg-white/5">
+            <button type="button" onClick={onClose} className="h-9 rounded-md border border-ink-line px-4 text-ink-text hover:bg-black/5">
               Close
             </button>
           </div>
-          {rebuildError && <p className="text-rose-200">{rebuildError}</p>}
+          {rebuildError && <p className="text-rose-700">{rebuildError}</p>}
         </div>
       ) : (
         <ReactFlowProvider>
@@ -1347,12 +1348,12 @@ export default function ProjectMapSheet({ scanId, label, findings, onClose }: { 
           <span
             className={cn(
               "pointer-events-none fixed bottom-3 right-[21rem] rounded bg-ink-panel/90 px-2 py-1 text-[11px]",
-              saveState === "error" ? "text-rose-200" : "text-ink-muted",
+              saveState === "error" ? "text-rose-700" : "text-ink-muted",
             )}
           >
             {saveState === "saving" ? "Saving…" : saveState === "error" ? "Edits not saved" : "Edits saved"}
           </span>
-          {rebuildError && <span className="fixed bottom-10 right-[21rem] rounded bg-ink-panel px-2 py-1 text-[11px] text-rose-200">{rebuildError}</span>}
+          {rebuildError && <span className="fixed bottom-10 right-[21rem] rounded bg-ink-panel px-2 py-1 text-[11px] text-rose-700">{rebuildError}</span>}
         </ReactFlowProvider>
       )}
     </div>
@@ -1362,8 +1363,8 @@ export default function ProjectMapSheet({ scanId, label, findings, onClose }: { 
 function MapMessage({ text, onClose }: { text: string; onClose: () => void }) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 text-sm">
-      <p className="text-rose-200">{text}</p>
-      <button type="button" onClick={onClose} className="h-9 rounded-md border border-ink-line px-4 text-ink-text hover:bg-white/5">
+      <p className="text-rose-700">{text}</p>
+      <button type="button" onClick={onClose} className="h-9 rounded-md border border-ink-line px-4 text-ink-text hover:bg-black/5">
         Close
       </button>
     </div>

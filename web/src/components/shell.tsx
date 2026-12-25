@@ -3,7 +3,7 @@ import { Search } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { fetchScans } from "@/lib/api";
 import { onSameTabClick, scanIdFromPath, useNavigation } from "@/lib/nav";
-import { formatDuration } from "@/lib/utils";
+import { formatDuration, scanStatusLabel } from "@/lib/utils";
 import type { ScanSummary } from "@/api/types";
 
 function scanDetails(scan: ScanSummary): string {
@@ -36,7 +36,7 @@ export function Shell({ children }: { children: ReactNode }) {
           className="flex items-center px-4 py-4"
           onClick={(event) => onSameTabClick(event, navigate, "/")}
         >
-          <img src="/brand/grephunt-logo-dark.svg" alt="" className="h-6 w-auto" />
+          <img src="/brand/grephunt-logo-light.svg" alt="" className="h-6 w-auto" />
         </a>
         <p className="px-4 pb-2 text-[11px] uppercase tracking-wider text-ink-muted">Scans</p>
         {(scans.data?.length ?? 0) > 5 && (
@@ -64,7 +64,8 @@ export function Shell({ children }: { children: ReactNode }) {
             >
               <span className="block truncate text-sm">{scan.target_label}</span>
               <span className="font-mono text-[11px] text-ink-muted">
-                {scan.status}
+                {scanStatusLabel(scan.status)}
+                {scan.partial ? ", with errors" : ""}
                 {scan.duration_sec != null ? ` · ${formatDuration(scan.duration_sec)}` : ""}
                 {scan.finding_count ? ` · ${scan.finding_count}` : ""}
               </span>

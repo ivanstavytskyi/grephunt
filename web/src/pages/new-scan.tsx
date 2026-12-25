@@ -474,7 +474,7 @@ export function NewScanPage() {
             </div>
 
             {skipDirs.length === 0 && (
-              <p className="mt-3 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs leading-5 text-amber-100">
+              <p className="mt-3 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs leading-5 text-amber-800">
                 Nothing is excluded — scanners will also read node_modules, .git and build output. This is slower,
                 noisier, and can exhaust memory on large projects.
               </p>
@@ -511,9 +511,14 @@ export function NewScanPage() {
           </fieldset>
         )}
 
-        <Button type="submit" disabled={mutation.isPending}>
-          {mutation.isPending ? "Starting" : "Start scan"}
-        </Button>
+        <div className="flex items-center gap-3">
+          <Button type="submit" disabled={mutation.isPending}>
+            {mutation.isPending ? "Starting" : "Start scan"}
+          </Button>
+          <p className="min-w-0 text-xs leading-5 text-ink-muted">
+            {runnable(selected).length > 0 ? runnable(selected).join(", ") : "No scanner selected"}
+          </p>
+        </div>
       </form>
     </div>
   );
@@ -630,15 +635,18 @@ function ScannerPicker({
                       }
                       aria-pressed={on}
                       aria-label={`${on ? "Deselect" : "Select"} scanner ${tool.name}`}
-                      className={`w-full rounded-md border px-3 py-2.5 text-left leading-snug disabled:cursor-not-allowed disabled:opacity-40 ${
+                      className={`w-full rounded-md border px-3 py-2.5 text-left leading-snug transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                         on ? "border-signal/60 bg-signal/10" : "border-ink-line hover:border-ink-muted/60"
                       }`}
                     >
-                      <span className="font-mono text-sm">{tool.name}</span>
-                      <span className="mt-0.5 font-mono text-[10px] leading-4 text-ink-muted">
-                        v{tool.version}
-                        {tool.scans_images ? " · image" : ""}
-                        {tool.cloud ? " · cloud" : ""}
+                      <span className="flex items-baseline gap-2">
+                        <span className="font-mono text-sm">{tool.name}</span>
+                        <span className="font-mono text-[10px] leading-4 text-ink-muted">
+                          v{tool.version}
+                          {tool.scans_images ? " · image" : ""}
+                          {tool.cloud ? " · cloud" : ""}
+                        </span>
+                        {on && <Check className="ml-auto size-4 shrink-0 self-center text-signal" aria-hidden="true" />}
                       </span>
                       {tool.languages && (
                         <span className="mt-1.5 block text-xs text-ink-muted">

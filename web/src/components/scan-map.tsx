@@ -76,11 +76,11 @@ export const ScanMap = memo(function ScanMap({
       <svg className="h-full w-full" aria-label="Scan map">
         <g transform={`translate(${view.x} ${view.y}) scale(${view.scale})`}>
           {graph.links.map((link) => (
-            <line key={link.id} x1={link.x1} y1={link.y1} x2={link.x2} y2={link.y2} stroke="#8b98ab" strokeWidth={1.5} />
+            <line key={link.id} x1={link.x1} y1={link.y1} x2={link.x2} y2={link.y2} stroke="#737373" strokeWidth={1.5} />
           ))}
           {graph.boxes.map((box) => (
             <g key={box.id} transform={`translate(${box.x} ${box.y})`}>
-              <rect width={BOX_W} height={BOX_H} rx={8} fill={box.fill} stroke="#2a3240" />
+              <rect width={BOX_W} height={BOX_H} rx={8} fill={box.fill} stroke="#e5e5e5" />
               <text
                 x={12}
                 y={25}
@@ -102,22 +102,22 @@ export const ScanMap = memo(function ScanMap({
 function buildGraph(label: string, tasks: TaskSummary[], findings: Finding[]) {
   const categories = [...new Set(findings.map((item) => item.category))];
   const boxes: Box[] = [
-    { id: "target", x: 0, y: 80, text: clip(label), fill: "#14180c", color: "#d6f25c" },
+    { id: "target", x: 0, y: 80, text: clip(label), fill: "#171717", color: "#fafafa" },
     ...tasks.map((task, index) => ({
       id: `tool-${task.tool}`,
       x: 280,
       y: 16 + index * 88,
       text: clip(`${task.tool}${task.tool_version ? ` ${task.tool_version}` : ""}`),
-      fill: "#131820",
-      color: "#e8edf5",
+      fill: "#fafafa",
+      color: "#0a0a0a",
     })),
     ...categories.map((category, index) => ({
       id: `cat-${category}`,
       x: 560,
       y: 16 + index * 72,
       text: clip(`${category} · ${findings.filter((item) => item.category === category).length}`),
-      fill: "#131820",
-      color: "#e8edf5",
+      fill: "#fafafa",
+      color: "#0a0a0a",
     })),
   ];
   const byId = new Map(boxes.map((box) => [box.id, box]));

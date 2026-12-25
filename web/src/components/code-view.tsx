@@ -8,17 +8,17 @@ import { cn } from "@/lib/utils";
 const FOCUS_TONE: Record<Severity, string> = {
   critical: "bg-rose-500/15 border-rose-400",
   high: "bg-orange-500/15 border-orange-400",
-  medium: "bg-amber-400/12 border-amber-300",
+  medium: "bg-amber-400/12 border-amber-500",
   low: "bg-zinc-400/10 border-zinc-400",
   info: "bg-sky-500/10 border-sky-400",
 };
 
 const MARK_TONE: Record<SourceMarkKind, string> = {
-  finding: "bg-orange-500/15 text-orange-200 ring-orange-500/30",
-  input: "bg-sky-500/15 text-sky-200 ring-sky-500/30",
-  route: "bg-violet-500/15 text-violet-200 ring-violet-500/30",
-  sink: "bg-rose-500/15 text-rose-200 ring-rose-500/30",
-  call: "bg-emerald-500/15 text-emerald-200 ring-emerald-500/30",
+  finding: "bg-orange-500/15 text-orange-700 ring-orange-500/30",
+  input: "bg-sky-500/15 text-sky-700 ring-sky-500/30",
+  route: "bg-violet-500/15 text-violet-700 ring-violet-500/30",
+  sink: "bg-rose-500/15 text-rose-700 ring-rose-500/30",
+  call: "bg-emerald-500/15 text-emerald-700 ring-emerald-500/30",
 };
 
 const MARK_NAME: Record<SourceMarkKind, string> = {
@@ -58,9 +58,9 @@ function highlight(line: string, language: string | null): ReactNode[] {
       out.push(<span key={index} className="text-zinc-500">{line.slice(index)}</span>);
       return out;
     }
-    if (/^["'`]/.test(token)) tone = "text-emerald-300/90";
-    else if (/^\d/.test(token)) tone = "text-amber-200/90";
-    else if (KEYWORDS.has(token)) tone = "text-violet-300";
+    if (/^["'`]/.test(token)) tone = "text-emerald-600/90";
+    else if (/^\d/.test(token)) tone = "text-amber-700/90";
+    else if (KEYWORDS.has(token)) tone = "text-violet-600";
     out.push(tone ? <span key={index} className={tone}>{token}</span> : token);
     last = index + token.length;
   }
@@ -115,7 +115,7 @@ function SourceLines({ view, finding, compact }: { view: SourceView; finding: Fi
     <div
       ref={scrollerRef}
       data-code-scroll
-      className={cn("overflow-auto rounded-md border border-ink-line bg-black/30 font-mono text-xs leading-5", compact ? "max-h-72" : "h-full")}
+      className={cn("overflow-auto rounded-md border border-ink-line bg-black/[0.04] font-mono text-xs leading-5", compact ? "max-h-72" : "h-full")}
     >
       {view.lines.map((text, index) => {
         const number = view.start + index;
@@ -225,11 +225,11 @@ function CodeSheet({ scanId, finding, onClose }: { scanId: string; finding: Find
             <button
               type="button"
               onClick={() => setWhole((value) => !value)}
-              className="h-8 rounded-md border border-ink-line px-3 text-xs text-ink-text hover:bg-white/5"
+              className="h-8 rounded-md border border-ink-line px-3 text-xs text-ink-text hover:bg-black/5"
             >
               {whole ? "Around the finding" : "Whole file"}
             </button>
-            <button type="button" onClick={onClose} aria-label="Close" className="grid size-8 place-items-center rounded-md border border-ink-line hover:bg-white/5">
+            <button type="button" onClick={onClose} aria-label="Close" className="grid size-8 place-items-center rounded-md border border-ink-line hover:bg-black/5">
               <X className="size-4" />
             </button>
           </div>
@@ -238,7 +238,7 @@ function CodeSheet({ scanId, finding, onClose }: { scanId: string; finding: Find
         <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_minmax(0,auto)] gap-3 lg:grid-cols-[minmax(0,1fr)_300px] lg:grid-rows-1">
           <div className="min-h-0 min-w-0">
             {source.isLoading && <p className="text-sm text-ink-muted">Loading source…</p>}
-            {source.error && <p className="text-sm text-rose-200">{(source.error as Error).message}</p>}
+            {source.error && <p className="text-sm text-rose-700">{(source.error as Error).message}</p>}
             {view && <SourceLines view={view} finding={finding} compact={false} />}
           </div>
           <div className="max-h-48 min-h-0 min-w-0 space-y-2 overflow-auto text-xs lg:max-h-none">
@@ -251,7 +251,7 @@ function CodeSheet({ scanId, finding, onClose }: { scanId: string; finding: Find
                     key={index}
                     type="button"
                     onClick={() => jump(mark.line)}
-                    className="flex w-full items-start gap-2 rounded px-1 py-0.5 text-left hover:bg-white/5"
+                    className="flex w-full items-start gap-2 rounded px-1 py-0.5 text-left hover:bg-black/5"
                   >
                     <span className="w-9 shrink-0 pt-0.5 text-right font-mono text-zinc-500">{mark.line}</span>
                     <MarkChip mark={mark} wrap />
@@ -288,7 +288,7 @@ export function FindingCode({ scanId, finding, fallback }: { scanId: string; fin
           type="button"
           onClick={() => setOpen(true)}
           disabled={!view}
-          className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-ink-line px-2 text-xs text-ink-text hover:bg-white/5 disabled:opacity-40"
+          className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-ink-line px-2 text-xs text-ink-text hover:bg-black/5 disabled:opacity-40"
         >
           <Maximize2 className="size-3.5" /> Open code
         </button>

@@ -3,22 +3,22 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
   margin: 0;
   min-height: 100vh;
-  background: #0c0f14;
-  color: #e8edf5;
+  background: #ffffff;
+  color: #0a0a0a;
   font-family: "Geist Variable", Geist, ui-sans-serif, system-ui, sans-serif;
 }
 
 ::selection {
-  background: #d6f25c;
-  color: #14180c;
+  background: #171717;
+  color: #fafafa;
 }
 
 * {
-  scrollbar-color: #2a3240 transparent;
+  scrollbar-color: #d4d4d4 transparent;
 }

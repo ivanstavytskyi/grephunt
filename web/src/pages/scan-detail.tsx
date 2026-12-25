@@ -23,7 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { secondaryButton } from "@/components/ui/button";
 import { ScanRunParams } from "@/components/scan-run-params";
 import { dismissFindings, fetchFindings, fetchLog, fetchScan, fetchTools, watchScan, type LiveChannel } from "@/lib/api";
-import { elapsedSeconds, formatDuration, locationLabel } from "@/lib/utils";
+import { elapsedSeconds, formatDuration, locationLabel, scanStatusLabel } from "@/lib/utils";
 
 const SEVERITIES: Array<Severity | "all"> = ["all", "critical", "high", "medium", "low", "info"];
 
@@ -183,6 +183,9 @@ export const ScanDetailPage = memo(function ScanDetailPage({ scanId }: { scanId:
     }
   }, [events, queryClient, scanId, status]);
 
+  const failedTools = (scan.data?.tasks ?? [])
+    .filter((task) => task.status === "failed" || task.status === "timeout")
+    .map((task) => task.tool);
   const showHeavy = scan.data !== undefined;
   const tableReady = !findings.isLoading || deferredRows.length > 0;
   const lastEventKey =
@@ -210,16 +213,18 @@ export const ScanDetailPage = memo(function ScanDetailPage({ scanId }: { scanId:
           <p className="mt-1 font-mono text-xs text-ink-muted">{scan.data?.target_path}</p>
         </div>
         <div className="flex items-center gap-2 text-sm">
-          <span className="rounded-md bg-ink-panel px-2 py-1 font-mono text-xs">{scan.data?.status ?? "…"}</span>
+          <span className="rounded-md bg-ink-panel px-2 py-1 font-mono text-xs">{scan.data ? scanStatusLabel(scan.data.status) : "…"}</span>
           <ScanClock
             status={scan.data?.status}
             createdAt={scan.data?.created_at}
             finishedAt={scan.data?.finished_at}
             fallback={scan.data?.duration_sec}
           />
-          {scan.data?.partial && <span className="text-xs text-amber-200">some tasks failed</span>}
+          {scan.data?.partial && (
+            <span className="text-xs text-amber-700">{failedTools.length > 0 ? `${failedTools.join(", ")} failed` : "some scanners failed"}</span>
+          )}
           <span className="text-xs text-ink-muted">
-            raw {scan.data?.raw_total ?? 0}, excluded {scan.data?.excluded ?? 0}
+            {scan.data?.raw_total ?? 0} reported, {scan.data?.excluded ?? 0} excluded
           </span>
         </div>
       </div>
@@ -238,18 +243,18 @@ export const ScanDetailPage = memo(function ScanDetailPage({ scanId }: { scanId:
           </p>
         )}
         {status === "running" && silentSec >= 90 && (
-          <p className="mb-2 text-xs text-amber-200">
+          <p className="mb-2 text-xs text-amber-700">
             No progress for {silentSec}s. If this keeps growing, Docker may be stuck — run{" "}
             <span className="font-mono">python -m grephunt doctor</span> in the project folder.
           </p>
         )}
         <ol className="max-h-56 overflow-auto rounded-lg border border-ink-line bg-ink-panel p-3 font-mono text-xs leading-5">
-          {log.isError && <li className="text-amber-200">Progress log is unavailable. Restart the console server and reload this page.</li>}
+          {log.isError && <li className="text-amber-700">Progress log is unavailable. Restart the console server and reload this page.</li>}
           {channel === "reconnecting" && (
-            <li className="text-amber-200">Live channel dropped. Reconnecting. The saved log still updates.</li>
+            <li className="text-amber-700">Live channel dropped. Reconnecting. The saved log still updates.</li>
           )}
           {channel === "closed" && status === "running" && (
-            <li className="text-amber-200">Live channel closed. The saved log is the source of progress.</li>
+            <li className="text-amber-700">Live channel closed. The saved log is the source of progress.</li>
           )}
           {!log.isError && events.length === 0 && <li className="text-ink-muted">Waiting for scanner output</li>}
           {events.map((event, index) => (
@@ -278,7 +283,7 @@ export const ScanDetailPage = memo(function ScanDetailPage({ scanId }: { scanId:
         </div>
       )}
 
-      {scan.data?.error && <p className="mt-4 text-sm text-rose-300">{scan.data.error}</p>}
+      {scan.data?.error && <p className="mt-4 text-sm text-rose-600">{scan.data.error}</p>}
 
       {mapOpen && (
         <Suspense fallback={<div className="fixed inset-0 z-50 bg-ink-bg p-6 text-sm text-ink-muted">Loading the project map…</div>}>
@@ -379,7 +384,7 @@ export const ScanDetailPage = memo(function ScanDetailPage({ scanId }: { scanId:
                     type="button"
                     disabled={removing || checked.size === 0}
                     onClick={() => void removeChecked()}
-                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-rose-500/40 bg-ink-panel px-3.5 text-sm font-medium text-rose-100 hover:bg-rose-500/10 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-rose-500/40 bg-ink-panel px-3.5 text-sm font-medium text-rose-800 hover:bg-rose-500/10 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <Trash2 className="size-4" />
                     {removing ? "Removing…" : checked.size > 0 ? `Remove ${checked.size}` : "Remove"}
@@ -408,7 +413,7 @@ export const ScanDetailPage = memo(function ScanDetailPage({ scanId }: { scanId:
               <ScanExportButton scan={scan.data} findings={rows} filter={findingsFilter} />
             </div>
           </div>
-          {removeError && <p className="mb-3 text-xs text-rose-200">{removeError}</p>}
+          {removeError && <p className="mb-3 text-xs text-rose-700">{removeError}</p>}
         {rows.length > 0 && <FindingTiers rows={rows} value={tier} onChange={setTier} />}
         <PanelBoundary title="Findings">
           {findings.isLoading && rows.length === 0 ? (
@@ -477,7 +482,7 @@ function FindingConfirmations({ finding }: { finding: Finding }) {
   const places = finding.lines ?? [];
   if (tools.length < 2 && places.length < 2) return null;
   return (
-    <div className="space-y-1.5 rounded-md border border-ink-line bg-black/20 px-3 py-2 text-xs">
+    <div className="space-y-1.5 rounded-md border border-ink-line bg-black/[0.03] px-3 py-2 text-xs">
       {tools.length > 1 && (
         <p className="text-signal">
           Confirmed by {tools.length} tools: {tools.join(", ")}
@@ -505,18 +510,18 @@ function FindingMapContext({ finding }: { finding: Finding }) {
   const context = finding.context;
   if (!context?.routes?.length && !context?.database) return null;
   return (
-    <div className="space-y-1.5 rounded-md border border-ink-line bg-black/20 px-3 py-2 text-xs">
+    <div className="space-y-1.5 rounded-md border border-ink-line bg-black/[0.03] px-3 py-2 text-xs">
       <p className="text-[11px] uppercase tracking-wide text-ink-muted">From the project map</p>
       {context.routes?.map((route) => (
         <div key={route.id} className="flex flex-wrap items-center gap-1.5">
-          <span className="rounded bg-violet-500/15 px-1.5 py-0.5 font-mono text-[11px] text-violet-200 ring-1 ring-inset ring-violet-500/30">{route.label}</span>
+          <span className="rounded bg-violet-500/15 px-1.5 py-0.5 font-mono text-[11px] text-violet-700 ring-1 ring-inset ring-violet-500/30">{route.label}</span>
           {route.params.map((param) => (
-            <span key={param} className="rounded bg-sky-500/15 px-1.5 py-0.5 font-mono text-[11px] text-sky-200 ring-1 ring-inset ring-sky-500/30">{param}</span>
+            <span key={param} className="rounded bg-sky-500/15 px-1.5 py-0.5 font-mono text-[11px] text-sky-700 ring-1 ring-inset ring-sky-500/30">{param}</span>
           ))}
         </div>
       ))}
       {context.database && (
-        <p className={context.database.dynamic ? "text-rose-200" : "text-ink-text/80"}>
+        <p className={context.database.dynamic ? "text-rose-700" : "text-ink-text/80"}>
           Database call to {context.database.target} on line {context.database.line}
           {context.database.dynamic ? ": the query is built from variables, which confirms the finding." : "."}
         </p>
@@ -538,17 +543,17 @@ function FindingDetail({ scanId, finding }: { scanId: string; finding: Finding }
         <p className="font-mono text-xs text-ink-muted">{locationLabel(finding.location)}</p>
       )}
       {finding.tier && finding.tier !== "main" && finding.tier_reason && (
-        <p className="rounded-md border border-ink-line bg-black/20 px-3 py-2 text-xs leading-5 text-ink-muted">
+        <p className="rounded-md border border-ink-line bg-black/[0.03] px-3 py-2 text-xs leading-5 text-ink-muted">
           <span className="text-ink-text">{TIER_TABS.find((tab) => tab.id === finding.tier)?.label}:</span> {finding.tier_reason}
         </p>
       )}
       {(finding.kev || typeof finding.epss === "number" || finding.secret_live !== undefined) && (
         <div className="flex flex-wrap gap-1.5 text-[11px]">
-          {finding.kev && <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-rose-100">In CISA KEV: exploited in real attacks</span>}
+          {finding.kev && <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-rose-800">In CISA KEV: exploited in real attacks</span>}
           {typeof finding.epss === "number" && (
             <span className="rounded bg-ink-raised px-1.5 py-0.5 text-ink-text">EPSS {(finding.epss * 100).toFixed(1)}% in 30 days</span>
           )}
-          {finding.secret_live === true && <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-rose-100">Key verified live</span>}
+          {finding.secret_live === true && <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-rose-800">Key verified live</span>}
           {finding.secret_live === false && <span className="rounded bg-ink-raised px-1.5 py-0.5 text-ink-muted">Key checked: not live</span>}
         </div>
       )}

@@ -148,19 +148,19 @@ export const FindingsTable = memo(function FindingsTable({
                 </p>
                 {(finding.kev || typeof finding.epss === "number" || finding.secret_live === true) && (
                   <p className="flex items-center gap-1.5 font-mono text-[10px] leading-4">
-                    {finding.kev && <span className="rounded bg-rose-500/20 px-1 text-rose-100" title="CISA Known Exploited Vulnerabilities">KEV</span>}
+                    {finding.kev && <span className="rounded bg-rose-500/20 px-1 text-rose-800" title="CISA Known Exploited Vulnerabilities">KEV</span>}
                     {typeof finding.epss === "number" && (
                       <span className="text-ink-muted" title="EPSS: probability of exploitation in the next 30 days">
                         EPSS {(finding.epss * 100).toFixed(1)}%
                       </span>
                     )}
-                    {finding.secret_live === true && <span className="rounded bg-rose-500/20 px-1 text-rose-100">live key</span>}
+                    {finding.secret_live === true && <span className="rounded bg-rose-500/20 px-1 text-rose-800">live key</span>}
                   </p>
                 )}
                 {finding.context?.routes?.[0] && (
                   <p className="truncate font-mono text-[11px] leading-4 text-ink-muted" title="Route that reaches this code (project map)">
                     {finding.context.routes[0].label}
-                    {finding.context.database?.dynamic && <span className="ml-1.5 text-rose-300">· query built from variables</span>}
+                    {finding.context.database?.dynamic && <span className="ml-1.5 text-rose-600">· query built from variables</span>}
                   </p>
                 )}
               </div>
@@ -179,9 +179,9 @@ export const FindingsTable = memo(function FindingsTable({
   );
 });
 const VERDICT: Record<string, { text: string; tone: string }> = {
-  confirmed: { text: "AI ✓", tone: "bg-rose-500/15 text-rose-200" },
-  likely: { text: "AI ?", tone: "bg-amber-400/15 text-amber-100" },
-  false_positive: { text: "AI ✗", tone: "bg-zinc-500/20 text-zinc-300" },
+  confirmed: { text: "AI ✓", tone: "bg-rose-500/15 text-rose-700" },
+  likely: { text: "AI ?", tone: "bg-amber-400/15 text-amber-800" },
+  false_positive: { text: "AI ✗", tone: "bg-zinc-500/20 text-zinc-600" },
 };
 
 function VerdictTag({ verdict }: { verdict: string }) {
