@@ -23,7 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { secondaryButton } from "@/components/ui/button";
 import { ScanRunParams } from "@/components/scan-run-params";
 import { dismissFindings, fetchFindings, fetchLog, fetchScan, fetchTools, watchScan, type LiveChannel } from "@/lib/api";
-import { elapsedSeconds, formatDuration, locationLabel } from "@/lib/utils";
+import { elapsedSeconds, formatDuration, locationLabel, scanStatusLabel } from "@/lib/utils";
 
 const SEVERITIES: Array<Severity | "all"> = ["all", "critical", "high", "medium", "low", "info"];
 
@@ -183,6 +183,9 @@ export const ScanDetailPage = memo(function ScanDetailPage({ scanId }: { scanId:
     }
   }, [events, queryClient, scanId, status]);
 
+  const failedTools = (scan.data?.tasks ?? [])
+    .filter((task) => task.status === "failed" || task.status === "timeout")
+    .map((task) => task.tool);
   const showHeavy = scan.data !== undefined;
   const tableReady = !findings.isLoading || deferredRows.length > 0;
   const lastEventKey =
@@ -210,16 +213,18 @@ export const ScanDetailPage = memo(function ScanDetailPage({ scanId }: { scanId:
           <p className="mt-1 font-mono text-xs text-ink-muted">{scan.data?.target_path}</p>
         </div>
         <div className="flex items-center gap-2 text-sm">
-          <span className="rounded-md bg-ink-panel px-2 py-1 font-mono text-xs">{scan.data?.status ?? "…"}</span>
+          <span className="rounded-md bg-ink-panel px-2 py-1 font-mono text-xs">{scan.data ? scanStatusLabel(scan.data.status) : "…"}</span>
           <ScanClock
             status={scan.data?.status}
             createdAt={scan.data?.created_at}
             finishedAt={scan.data?.finished_at}
             fallback={scan.data?.duration_sec}
           />
-          {scan.data?.partial && <span className="text-xs text-amber-700">some tasks failed</span>}
+          {scan.data?.partial && (
+            <span className="text-xs text-amber-700">{failedTools.length > 0 ? `${failedTools.join(", ")} failed` : "some scanners failed"}</span>
+          )}
           <span className="text-xs text-ink-muted">
-            raw {scan.data?.raw_total ?? 0}, excluded {scan.data?.excluded ?? 0}
+            {scan.data?.raw_total ?? 0} reported, {scan.data?.excluded ?? 0} excluded
           </span>
         </div>
       </div>

@@ -48,3 +48,8 @@ export function locationLabel(location: {
   if (location.host && location.port) return `${location.host}:${location.port}`;
   return location.host ?? "";
 }
+
+/** The word shown for a scan's status, the same one the scanner cards use. */
+export function scanStatusLabel(status: string): string {
+  return status === "success" ? "finished" : status;
+}

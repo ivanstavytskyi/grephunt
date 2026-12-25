@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, Cloud, Container, Filter } from "lucide-react";
 import type { ScanEvent, Severity, TaskSummary } from "@/api/types";
+import { Badge } from "@/components/ui/badge";
 import { cn, elapsedSeconds, formatDuration } from "@/lib/utils";
 
 const PHASES = ["queued", "image", "prepare", "start", "scan", "parse", "done"] as const;
@@ -15,13 +16,6 @@ const PHASE_LABEL: Record<string, string> = {
   done: "Done",
 };
 const SEVERITIES: Severity[] = ["critical", "high", "medium", "low", "info"];
-const SEV_TONE: Record<Severity, string> = {
-  critical: "bg-rose-500/10 text-rose-700",
-  high: "bg-orange-500/10 text-orange-700",
-  medium: "bg-amber-400/15 text-amber-700",
-  low: "bg-slate-400/15 text-slate-600",
-  info: "bg-sky-500/10 text-sky-700",
-};
 const STATUS_TONE: Record<string, string> = {
   running: "bg-signal/15 text-signal",
   queued: "bg-zinc-500/15 text-zinc-600",
@@ -73,13 +67,9 @@ function SeverityChips({ counts }: { counts: Partial<Record<Severity, number>> |
   return (
     <span className="flex flex-wrap gap-1">
       {present.map((severity) => (
-        <span
-          key={severity}
-          title={severity}
-          className={cn("rounded-md px-1.5 py-px font-mono text-[10px] uppercase", SEV_TONE[severity])}
-        >
-          {severity.slice(0, 4)} {counts?.[severity]}
-        </span>
+        <Badge key={severity} tone={severity} className="font-sans">
+          {severity} <span className="tabular-nums">{counts?.[severity]}</span>
+        </Badge>
       ))}
     </span>
   );
@@ -92,23 +82,26 @@ function PhaseStepper({ task }: { task: TaskSummary }) {
   const current = failed ? details.failed_phase ?? details.phase : details.phase ?? (task.status === "queued" ? "queued" : undefined);
   const currentIndex = task.status === "success" ? PHASES.length - 1 : PHASES.indexOf((current ?? "queued") as (typeof PHASES)[number]);
   const reached = new Set((details.timeline ?? []).map((item) => item.phase));
+  const stage = task.status === "success" ? PHASE_LABEL.done : (PHASE_LABEL[current ?? ""] ?? current ?? "Unknown");
   return (
-    <div className="mt-2 flex items-center gap-1" aria-label={`Stage: ${PHASE_LABEL[current ?? ""] ?? current ?? "unknown"}`}>
-      {PHASES.map((phase, index) => {
-        const isCurrent = index === currentIndex && task.status !== "success";
-        const done = index < currentIndex || task.status === "success";
-        const wasSkipped = done && !reached.has(phase) && phase !== "done" && phase !== "queued" && (details.timeline?.length ?? 0) > 0;
-        return (
-          <div key={phase} className="flex min-w-0 flex-1 flex-col items-center gap-1" title={PHASE_LABEL[phase]}>
+    <div className="mt-2.5">
+      <div className="flex items-center gap-1" role="img" aria-label={`Stage: ${stage}`}>
+        {PHASES.map((phase, index) => {
+          const isCurrent = index === currentIndex && task.status !== "success";
+          const done = index < currentIndex || task.status === "success";
+          const wasSkipped = done && !reached.has(phase) && phase !== "done" && phase !== "queued" && (details.timeline?.length ?? 0) > 0;
+          return (
             <div
+              key={phase}
+              title={PHASE_LABEL[phase]}
               className={cn(
-                "h-1.5 w-full rounded-full",
+                "h-1 min-w-0 flex-1 rounded-full",
                 skipped
                   ? "bg-ink-line"
                   : isCurrent && failed
                     ? "bg-rose-400"
                     : isCurrent
-                      ? "animate-pulse bg-signal"
+                      ? "bg-signal motion-safe:animate-pulse"
                       : done && !wasSkipped
                         ? "bg-emerald-400/70"
                         : done
@@ -116,17 +109,14 @@ function PhaseStepper({ task }: { task: TaskSummary }) {
                           : "bg-ink-raised",
               )}
             />
-            <span
-              className={cn(
-                "truncate text-[9px] uppercase tracking-wide",
-                isCurrent ? (failed ? "text-rose-600" : "text-signal") : "text-ink-muted/70",
-              )}
-            >
-              {PHASE_LABEL[phase]}
-            </span>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
+      {task.status !== "success" && !skipped && (
+        <p className={cn("mt-1.5 text-[11px] leading-4", failed ? "text-rose-600" : "text-ink-muted")}>
+          {failed ? `Stopped at ${stage.toLowerCase()}` : stage}
+        </p>
+      )}
     </div>
   );
 }
@@ -166,6 +156,36 @@ function TaskCard({
   const limits = task.limits ?? {};
   const toolEvents = events.filter((event) => event.tool === task.tool && event.type !== "finding.accepted").slice(-25);
   const timeline = details.timeline ?? [];
+  const settled = task.status === "success";
+  const dockerRow = (details.mode === "docker" || container.name) && (
+      <Row label="docker">
+        <span className="inline-flex items-center gap-1">
+          <Container className="size-3 text-ink-muted" aria-hidden="true" />
+          <span className={CONTAINER_TONE[container.status ?? ""] ?? "text-ink-muted"}>
+            {container.status ?? (task.status === "queued" ? "not started" : "—")}
+          </span>
+          {container.exit_code != null && <span className="text-ink-muted">(exit {container.exit_code})</span>}
+        </span>
+        {container.status === "running" && (container.cpu || container.memory) && (
+          <span className="block text-ink-muted">
+            {container.cpu && `CPU ${container.cpu}`}
+            {container.memory && ` · mem ${container.memory}`}
+            {container.pids && ` · ${container.pids} pids`}
+          </span>
+        )}
+      </Row>
+    );
+  const imageRow = (details.image || task.image) && details.mode !== "local" && (
+      <Row label="image">
+        <span className="text-ink-muted">{details.image ?? task.image}</span>
+        {details.pulled != null && (
+          <span className={details.pulled ? "text-amber-700" : "text-ink-muted"}>
+            {" "}
+            · {details.pulled ? `pulled ${formatDuration(details.pull_sec ?? 0)}` : "cached"}
+          </span>
+        )}
+      </Row>
+    );
 
   return (
     <div
@@ -201,13 +221,15 @@ function TaskCard({
         <Row label="time">
           <span className={active ? "text-signal" : undefined}>{formatDuration(elapsed) || "—"}</span>
           {details.run_sec != null && <span className="text-ink-muted"> · scan {formatDuration(details.run_sec)}</span>}
-          {(details.timeout_sec ?? limits.timeout_sec) && (
+          {!settled && (details.timeout_sec ?? limits.timeout_sec) && (
             <span className="text-ink-muted"> · limit {formatDuration(details.timeout_sec ?? limits.timeout_sec)}</span>
           )}
         </Row>
         <Row label="findings">
           {reported == null ? (
-            <span className="text-ink-muted">{task.status === "success" ? "0" : "—"}</span>
+            <span className="text-ink-muted">{task.status === "success" ? "none" : "—"}</span>
+          ) : reported === 0 ? (
+            <span className="text-ink-muted">none</span>
           ) : (
             <span className="flex flex-col gap-1">
               <span>
@@ -218,36 +240,9 @@ function TaskCard({
             </span>
           )}
         </Row>
-        {(details.mode === "docker" || container.name) && (
-          <Row label="docker">
-            <span className="inline-flex items-center gap-1">
-              <Container className="size-3 text-ink-muted" aria-hidden="true" />
-              <span className={CONTAINER_TONE[container.status ?? ""] ?? "text-ink-muted"}>
-                {container.status ?? (task.status === "queued" ? "not started" : "—")}
-              </span>
-              {container.exit_code != null && <span className="text-ink-muted">(exit {container.exit_code})</span>}
-            </span>
-            {container.status === "running" && (container.cpu || container.memory) && (
-              <span className="block text-ink-muted">
-                {container.cpu && `CPU ${container.cpu}`}
-                {container.memory && ` · mem ${container.memory}`}
-                {container.pids && ` · ${container.pids} pids`}
-              </span>
-            )}
-          </Row>
-        )}
+        {!settled && dockerRow}
         {details.mode === "local" && <Row label="mode">local binary {details.binary && <span className="text-ink-muted">{details.binary}</span>}</Row>}
-        {(details.image || task.image) && details.mode !== "local" && (
-          <Row label="image">
-            <span className="text-ink-muted">{details.image ?? task.image}</span>
-            {details.pulled != null && (
-              <span className={details.pulled ? "text-amber-700" : "text-ink-muted"}>
-                {" "}
-                · {details.pulled ? `pulled ${formatDuration(details.pull_sec ?? 0)}` : "cached"}
-              </span>
-            )}
-          </Row>
-        )}
+        {!settled && imageRow}
         {details.exit_code != null && details.mode !== "docker" && <Row label="exit">{details.exit_code}</Row>}
         {details.last_message && task.status !== "success" && (
           <Row label="last">
@@ -259,7 +254,6 @@ function TaskCard({
 
       {task.error && task.status !== "skipped" && (
         <p className="mt-1.5 line-clamp-3 text-[11px] text-rose-600" title={task.error}>
-          {details.failed_phase && <span className="font-mono">[{PHASE_LABEL[details.failed_phase] ?? details.failed_phase}] </span>}
           {task.error}
         </p>
       )}
@@ -290,11 +284,14 @@ function TaskCard({
       {open && (
         <div className="mt-2 space-y-2 border-t border-ink-line pt-2 font-mono text-[11px] leading-4">
           <dl className="space-y-1">
+            {settled && dockerRow}
+            {settled && imageRow}
             {container.name && <Row label="container">{container.name}</Row>}
             {(container.cpus_limit || limits.cpus) && (
               <Row label="limits">
                 {container.cpus_limit ?? limits.cpus} CPU · {container.memory_limit ?? limits.memory} ·{" "}
                 {container.pids_limit ?? limits.pids_limit} pids
+                {(details.timeout_sec ?? limits.timeout_sec) && ` · ${formatDuration(details.timeout_sec ?? limits.timeout_sec)}`}
               </Row>
             )}
             {container.network && <Row label="network">{container.network}</Row>}

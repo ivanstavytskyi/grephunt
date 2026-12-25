@@ -3,7 +3,7 @@ import { Search } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { fetchScans } from "@/lib/api";
 import { onSameTabClick, scanIdFromPath, useNavigation } from "@/lib/nav";
-import { formatDuration } from "@/lib/utils";
+import { formatDuration, scanStatusLabel } from "@/lib/utils";
 import type { ScanSummary } from "@/api/types";
 
 function scanDetails(scan: ScanSummary): string {
@@ -64,7 +64,8 @@ export function Shell({ children }: { children: ReactNode }) {
             >
               <span className="block truncate text-sm">{scan.target_label}</span>
               <span className="font-mono text-[11px] text-ink-muted">
-                {scan.status}
+                {scanStatusLabel(scan.status)}
+                {scan.partial ? ", with errors" : ""}
                 {scan.duration_sec != null ? ` · ${formatDuration(scan.duration_sec)}` : ""}
                 {scan.finding_count ? ` · ${scan.finding_count}` : ""}
               </span>
