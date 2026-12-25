@@ -1,0 +1,14 @@
+# The console has no login of its own and its pod can use the host's Docker, so whoever
+# opens it controls the node. This puts a password in front of every request.
+# Create the password first; until the secret exists Traefik does not serve the console:
+#   kubectl create namespace grephunt
+#   htpasswd -nB admin > users
+#   kubectl -n grephunt create secret generic grephunt-auth --from-file=users
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: grephunt-auth
+spec:
+  basicAuth:
+    secret: grephunt-auth
+    removeHeader: true

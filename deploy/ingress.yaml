@@ -1,0 +1,25 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: grephunt
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    # <namespace>-<middleware>@kubernetescrd, see auth.yaml. Do not remove: the console has no login.
+    traefik.ingress.kubernetes.io/router.middlewares: grephunt-grephunt-auth@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: grephunt.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: grephunt
+                port:
+                  number: 80
+  tls:
+    - hosts:
+        - grephunt.example.com
+      secretName: grephunt-tls
