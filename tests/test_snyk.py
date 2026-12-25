@@ -330,3 +330,54 @@ def test_console_endpoints_and_cross_site_requests(snyk_home, monkeypatch):
     _connect(snyk_home)
     assert client.get("/api/integrations/snyk").json()["connected"] is True
     assert client.post("/api/integrations/snyk/logout").json()["connected"] is False
+
+
+def test_connect_with_token_validates_against_the_rest_api_and_stores(snyk_home, monkeypatch):
+    """On a server the OAuth callback (127.0.0.1) is unreachable, so a pasted token is
+    checked straight against the Snyk REST API (not the OAuth-only CLI whoami)."""
+    seen = {}
+
+    def identity(token, base):
+        seen["token"] = token
+        seen.setdefault("bases", []).append(base)
+        return base == "https://api.snyk.io"  # US accepts
+
+    monkeypatch.setattr(snyk, "_token_identity", identity)
+    snyk.connect_with_token("  api-token-123  ")
+    assert seen["token"] == "api-token-123"
+    assert snyk.is_connected() is True
+    env = snyk.scan_environment()
+    assert env["SNYK_TOKEN"] == "api-token-123"
+    assert snyk.TOKEN_KEY not in env
+    assert "SNYK_API" not in env  # US is the CLI default, so no region is stored
+
+
+def test_connect_with_token_stores_the_region_that_accepts_it(snyk_home, monkeypatch):
+    """A token valid only in the EU region is stored with that endpoint so scans use it."""
+    monkeypatch.setattr(snyk, "_token_identity", lambda token, base: base == "https://api.eu.snyk.io")
+    snyk.connect_with_token("eu-token")
+    env = snyk.scan_environment()
+    assert env["SNYK_TOKEN"] == "eu-token"
+    assert env["SNYK_API"] == "https://api.eu.snyk.io"
+
+
+def test_connect_with_token_rejects_a_bad_token(snyk_home, monkeypatch):
+    monkeypatch.setattr(snyk, "_token_identity", lambda token, base: False)
+    with pytest.raises(snyk.SnykError, match="not accepted"):
+        snyk.connect_with_token("nope")
+    assert snyk.is_connected() is False
+
+
+def test_refresh_token_is_skipped_for_a_static_api_token(snyk_home, monkeypatch):
+    """A static API token has no OAuth to refresh and whoami would reject it, so refresh is a no-op."""
+    monkeypatch.setattr(snyk, "_token_identity", lambda token, base: base == "https://api.snyk.io")
+    snyk.connect_with_token("api-token-123")
+    called = []
+    snyk.refresh_token(snyk_home / "cli" / "snyk", runner=lambda *a, **k: called.append(1))
+    assert called == []
+
+
+def test_status_reports_whether_the_browser_is_local(snyk_home):
+    client = TestClient(console.app)
+    # The test client's address is not loopback, so the console is treated as remote (as in production).
+    assert client.get("/api/integrations/snyk").json()["local"] is False

@@ -279,10 +279,18 @@ export type SnykStatus = {
   url: string | null;
   error: string | null;
   cli_version: string;
+  // true when the browser is on the same machine as the console (OAuth popup works),
+  // false on a server, where a Snyk API token is used instead.
+  local: boolean;
 };
 
-async function snykCall(path: string, method: "GET" | "POST" = "POST"): Promise<SnykStatus> {
-  const response = await fetch(`/api/integrations/snyk${path}`, { method });
+async function snykCall(path: string, method: "GET" | "POST" = "POST", body?: unknown): Promise<SnykStatus> {
+  const response = await fetch(`/api/integrations/snyk${path}`, {
+    method,
+    ...(body === undefined
+      ? {}
+      : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  });
   if (!response.ok) throw new Error(await readError(response));
   return response.json();
 }
@@ -291,3 +299,4 @@ export const fetchSnykStatus = () => snykCall("", "GET");
 export const startSnykLogin = () => snykCall("/login");
 export const cancelSnykLogin = () => snykCall("/cancel");
 export const disconnectSnyk = () => snykCall("/logout");
+export const connectSnykToken = (token: string) => snykCall("/token", "POST", { token });

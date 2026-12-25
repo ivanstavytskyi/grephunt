@@ -619,6 +619,17 @@ def _preview_rules(config: str) -> dict:
     }
 
 
+_LOOPBACK = {"127.0.0.1", "::1", "localhost"}
+
+
+def _is_local_request(request: Request) -> bool:
+    """True when the browser is on the same machine as the console, so the Snyk
+    OAuth callback on 127.0.0.1 can reach the CLI. False on a server, where the
+    browser is elsewhere and a Snyk API token is used instead."""
+    client = request.client
+    return bool(client and client.host in _LOOPBACK)
+
+
 def _same_origin(request: Request) -> None:
     """A page on another site can send a POST here (CORS only hides the answer). The account
     endpoints accept only the console itself."""
@@ -632,14 +643,17 @@ def _same_origin(request: Request) -> None:
 
 
 @app.get("/api/integrations/snyk")
-def snyk_status() -> dict:
-    return snyk_integration.LOGIN.status()
+def snyk_status(request: Request) -> dict:
+    status = snyk_integration.LOGIN.status()
+    status["local"] = _is_local_request(request)
+    return status
 
 
 @app.post("/api/integrations/snyk/login")
 def snyk_login(request: Request) -> dict:
     """Start the Snyk CLI's OAuth login. The console polls the status for the app.snyk.io address
-    and opens it in a popup; Snyk redirects back to the CLI on 127.0.0.1."""
+    and opens it in a popup; Snyk redirects back to the CLI on 127.0.0.1. This only completes when
+    the browser is on the same machine; on a server use /token instead."""
     _same_origin(request)
     return snyk_integration.LOGIN.start()
 
@@ -657,6 +671,20 @@ def snyk_logout(request: Request) -> dict:
     snyk_integration.LOGIN.cancel()
     snyk_integration.disconnect()
     return snyk_integration.LOGIN.status()
+
+
+@app.post("/api/integrations/snyk/token")
+def snyk_token(request: Request, body: dict = Body()) -> dict:
+    """Connect with a Snyk API token, for when the console runs on a server and the
+    browser cannot reach the CLI's 127.0.0.1 OAuth callback."""
+    _same_origin(request)
+    try:
+        snyk_integration.connect_with_token(str(body.get("token") or ""))
+    except snyk_integration.SnykError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    status = snyk_integration.LOGIN.status()
+    status["local"] = _is_local_request(request)
+    return status
 
 
 @app.get("/api/ai/models")
